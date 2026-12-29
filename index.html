@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Akses terbatas</title>
+<meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:#ffc629;color:#1e201c;font:17px/1.5 Barlow,system-ui,sans-serif;padding:20px;color-scheme:light}
+form{width:min(400px,100%);background:#fff;border-radius:10px;padding:28px}h1{font-size:30px;line-height:1.1;margin:0 0 8px}p{margin:0 0 18px}label{font-weight:600}
+input{display:block;width:100%;font:inherit;min-height:48px;border:1px solid #777;border-radius:8px;padding:0 12px;margin:4px 0 12px}button{width:100%;min-height:48px;border:0;border-radius:8px;background:#1e201c;color:#fff;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.6}:focus-visible{outline:3px solid #174f94;outline-offset:2px}#ket{margin:12px 0 0;min-height:26px;color:#b81414;font-weight:600}
+.lihat{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px;margin-bottom:8px}.lihat input{width:20px;min-height:20px;margin:0}
+</style></head><body>
+<form id="f"><h1>Akses terbatas</h1><p>Masukkan password untuk membuka halaman ini.</p><label for="s">Password</label><input id="s" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required autofocus><label class="lihat"><input type="checkbox" id="l">Tampilkan password</label><button id="b">Buka</button><p id="ket" role="alert"></p></form>
+<script>{
+const $=i=>document.getElementById(i),b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)); let berkas;
+const ambil=()=>berkas??=fetch('isi.bin',{cache:'no-cache'}).then(r=>{ if(!r.ok) throw Error('unduh'); return r.arrayBuffer(); }).catch(e=>{ berkas=null; throw Error('unduh'); });
+const buka=async(bit)=>{ const A=await ambil(),k=await crypto.subtle.importKey('raw',bit,'AES-GCM',false,['decrypt']),g=await crypto.subtle.decrypt({name:'AES-GCM',iv:A.slice(16,28)},k,A.slice(28)),D=JSON.parse(await new Response(new Blob([g]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  const asli=self.fetch.bind(self); self.fetch=(u,o)=>D.data[u]!==undefined?Promise.resolve(new Response(D.data[u])):asli(u,o); document.open(); document.write(D.html); document.close(); };
+$('l').onchange=e=>$('s').type=e.target.checked?'text':'password';
+$('f').onsubmit=async e=>{ e.preventDefault(); $('b').disabled=true; $('ket').textContent=''; $('b').textContent='Membuka…'; try{ const A=await ambil(),bahan=await crypto.subtle.importKey('raw',new TextEncoder().encode($('s').value.trim().normalize('NFC')),'PBKDF2',false,['deriveBits']),bit=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:A.slice(0,16),iterations:600000},bahan,256); const simpan=b64(bit); await buka(bit); try{ sessionStorage.setItem('kunci',simpan); }catch{} }catch(x){ $('b').disabled=false; $('b').textContent='Buka'; $('ket').textContent=x.message==='unduh'?'Data gagal diunduh. Periksa koneksi lalu coba lagi.':x.name==='OperationError'?'Password salah.':'Halaman gagal dibuka di peramban ini.'; $('s').select(); } };
+let s; try{ s=sessionStorage.getItem('kunci'); }catch{} if(s) buka(un(s)).catch(()=>{ try{ sessionStorage.removeItem('kunci'); }catch{} });
+}</script></body></html>
